@@ -1,0 +1,157 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BladeType {
+  CIRCULAR
+  BAND
+}
+
+enum BladeMaterial {
+  HSS
+  TCT
+  BI_METAL
+  CARBIDE
+}
+
+enum CutMaterial {
+  STEEL
+  STAINLESS
+  ALUMINUM
+  CAST_IRON
+  WOOD
+}
+
+enum QuoteStatus {
+  NEW
+  CONTACTED
+  QUOTED
+  WON
+  LOST
+}
+
+model Brand {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  slug      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Product {
+  id            Int                  @id @default(autoincrement())
+  sku           String               @unique
+  slug          String               @unique
+  name          String
+  bladeType     BladeType
+  brandId       Int
+  bladeMaterial BladeMaterial
+  priceVnd      Int
+  inStock       Boolean              @default(true)
+  stockQty      Int                  @default(0)
+  description   String
+  specsJson     Json
+
+  diameterMm    Int?
+  boreMm        Float?
+  thicknessMm   Float?
+  teethCount    Int?
+
+  lengthMm      Int?
+  widthMm       Int?
+  tpi           String?
+
+  brand         Brand                @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  images        ProductImage[]
+  cutMaterials  ProductCutMaterial[]
+  quoteItems    QuoteItem[]
+
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([bladeType])
+  @@index([diameterMm])
+  @@index([tpi])
+  @@index([brandId])
+  @@index([priceVnd])
+  @@index([inStock])
+}
+
+model ProductImage {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  url       String
+  alt       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductCutMaterial {
+  id          Int         @id @default(autoincrement())
+  productId   Int
+  cutMaterial CutMaterial
+
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, cutMaterial])
+  @@index([cutMaterial])
+}
+
+model Quote {
+  id          Int         @id @default(autoincrement())
+  code        String      @unique
+  companyName String
+  contactName String
+  phone       String
+  email       String?
+  address     String?
+  note        String?
+  status      QuoteStatus @default(NEW)
+  items       QuoteItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model QuoteItem {
+  id                  Int      @id @default(autoincrement())
+  quoteId             Int
+  productId           Int
+  quantity            Int
+  note                String?
+  productNameSnapshot String
+  priceVndSnapshot    Int
+
+  quote               Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([quoteId])
+  @@index([productId])
+}
+
+model BlogPost {
+  id             Int      @id @default(autoincrement())
+  slug           String   @unique
+  title          String
+  excerpt        String
+  content        String
+  publishedAt    DateTime @default(now())
+  metaTitle      String?
+  metaDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([publishedAt])
+}
